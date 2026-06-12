@@ -1,0 +1,11 @@
+{
+  "name": "emissary",
+  "description": "Run and create Egregore emissaries — portable handoffs with consent-gated enactment. Paste an egregore.xyz/emissary/e/ link and it just works.",
+  "version": "0.12.1",
+  "author": {
+    "name": "Egregore Labs",
+    "url": "https://egregore.xyz"
+  },
+  "homepage": "https://egregore.xyz/emissary",
+  "license": "MIT"
+}

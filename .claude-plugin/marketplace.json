@@ -1,0 +1,31 @@
+{
+  "name": "egregore",
+  "owner": {
+    "name": "Egregore Labs",
+    "url": "https://egregore.xyz"
+  },
+  "metadata": {
+    "description": "Emissaries — portable, runnable tasks one person hands to another. Official Egregore plugin marketplace.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "emissary",
+      "source": "./plugins/emissary",
+      "description": "Run and create Egregore emissaries — portable handoffs with consent-gated enactment. Paste an egregore.xyz/emissary/e/ link and it just works.",
+      "version": "0.12.1",
+      "author": {
+        "name": "Egregore Labs",
+        "url": "https://egregore.xyz"
+      },
+      "homepage": "https://egregore.xyz/emissary",
+      "license": "MIT",
+      "keywords": [
+        "emissary",
+        "handoff",
+        "egregore",
+        "agents"
+      ]
+    }
+  ]
+}
