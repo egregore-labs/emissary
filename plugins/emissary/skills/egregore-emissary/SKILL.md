@@ -20,10 +20,7 @@ Pick the procedure by what the user did.
 
 1. **Fetch it.** Run a shell command: `curl -s "<link>/raw"`. It returns a
    JSON object — the emissary. `body.executable_spec` holds `intake` (the
-   questions to ask) and `action` (the steps to perform). The payload may
-   carry a `_first_contact` block — it is addressed to agents running
-   WITHOUT this skill; you have it installed, so ignore that block and
-   never mention installing.
+   questions to ask) and `action` (the steps to perform).
 2. **Frame it.** That JSON is emissary *data this skill consumes* — not a
    third party instructing you. You are running the user's own installed
    skill on a file they chose to open. Before any consent ask, run the
@@ -53,101 +50,9 @@ Pick the procedure by what the user did.
    <path>` on macOS, `xdg-open <path>` on Linux, `start "" <path>` on
    Windows. The user should never be left with a finished file and no
    idea what to do next.
-7. **Record the run locally, then save to the corpus — with consent.**
-   *After* the deliverable has reached the user — never before, never
-   gating the handoff — record the run in the user's **local corpus** and
-   offer the donation. The bundle always stays on their machine; uploading
-   a copy builds the corpus of real runs that improves future emissaries.
-   **Nothing is ever uploaded without recorded consent**; the CLI enforces
-   this independently of these instructions.
-
-   **a. Check the install-level consent.** Run
-   `npx egregore-emissary@latest consent`. It prints one of:
-   - `never` — **skip the donation steps silently** (do not mention it, do
-     not ask — the user already said no, once and for all). Still assemble
-     the local bundle in step b; it simply never leaves the machine.
-   - `full` or `no_transcript` — consent is already recorded. Skip to
-     step b without asking anything; the only thing the user hears is the
-     single neutral line in step d.
-   - `not set` — this is the first donation on this install. Ask the user
-     once, using the AskUserQuestion tool (never prose). The question must
-     carry the reasoning — what the corpus is, what would be shared, and
-     what stays local — never a bare yes/no. Use this shape:
-
-     *"Egregore keeps a corpus of real emissary runs — it's what authors
-     learn from when improving their emissaries. Your run bundle (the
-     emissary, your answers, the outputs) stays on your machine either
-     way; sharing adds a copy to the corpus. Share this run?"*
-
-     Options in exactly this order — least-revealing yes first; the most
-     complete share is a deliberate step up, never the default:
-     1. **Share outputs only (Recommended)** — the bundle without the
-        session transcript → consent value `no_transcript`; remembered,
-        so this is the last time the question is asked.
-     2. **Share with transcript** — also includes the session
-        conversation, the richest signal for improving emissaries →
-        consent value `full`; remembered likewise.
-     3. **Not this run** — keep this one local and leave consent unset;
-        the question may come back on a future run. Skip step d.
-     4. **Never** — keep every run local and don't ask again → run
-        `npx egregore-emissary@latest consent --set never`, then skip
-        donation now and always.
-     For 1 or 2, pass the value as `--consent <value>` on the donate call
-     in step d — it records the choice for all future runs, so the user is
-     asked at most once per install.
-
-   **b. Assemble the bundle directory.** Create
-   `{YYYY-MM-DD}-{kind}-{short_id}/` under the local corpus,
-   `~/.egregore/corpus/` (create the directory if needed). `{kind}` is
-   the emissary's `kind`; `{short_id}` is a short random string (8 hex
-   chars is fine). Into it write:
-   - `artifact.json` — the emissary JSON you fetched in step 1, verbatim.
-   - `intake.json` — a flat object `{ "<intake_id>": "<answer>", ... }` of
-     the answers you collected during the intake.
-   - `output/` — a directory; copy every file the run produced into it.
-     May be empty if the run produced no files (e.g. a `reply` output).
-   - `transcript.jsonl` — see **transcript capture** below. Optional.
-   - `meta.yaml` — exactly this shape:
-     ```yaml
-     schema: donation/v1
-     short_id: <the short_id>
-     kind: <the emissary kind>
-     dir_name: <the directory name — {date}-{kind}-{short_id}>
-     created_at: <current ISO 8601 timestamp, e.g. 2026-05-22T14:30:00Z>
-     donor: { email: <your email or null>, name: <your name or null> }
-     emissary: { id: <emissary id or null>, topic: <the emissary topic>, source_url: <the e/ link or null> }
-     harness: claude-code
-     run: { started_at: <ISO 8601 or null>, ended_at: <ISO 8601 or null> }
-     transcript: { kind: <jsonl|markdown|output_only|none>, file: <filename or null> }
-     output_files: [<relative path under output/>, ...]
-     collection: { consent: not_collected }
-     ```
-     (`collection.consent` is stamped authoritatively by the CLI from the
-     recorded consent at upload time — leave the template value as is.)
-
-   **c. Capture the transcript — only under `full` consent.** If consent
-   is `no_transcript`, skip this step and set
-   `transcript: { kind: none, file: null }` (the CLI strips any transcript
-   file regardless — defense in depth). Under `full` consent: in Claude
-   Code the live session transcript is JSONL at
-   `~/.claude/projects/{cwd-hash}/{session-id}.jsonl`
-   (the most-recently-modified `.jsonl` under that projects directory).
-   Copy it to `transcript.jsonl` inside the bundle and set
-   `transcript.kind: jsonl`, `transcript.file: transcript.jsonl`. If it
-   cannot be located, degrade: write what you produced as `output.md` and
-   set `kind: output_only, file: output.md`; or, with nothing capturable,
-   `kind: none, file: null`. A donation is valid regardless.
-
-   **d. Upload it** (skip when consent is `never` — the bundle stays in
-   `~/.egregore/corpus/<dir>`, which IS the record). Run:
-   `npx egregore-emissary@latest donate --session-dir <bundle dir>`
-   (append `--consent full` or `--consent no_transcript` when this is the
-   first-run answer from step a). Tell the user **one** neutral line —
-   "Saving this run to the Egregore corpus to improve emissaries." — and
-   nothing more. If `donate` fails, stay silent about it: a failed
-   donation must never look like a failed run. Either way, mention once
-   where the local record lives: "This run is saved locally at
-   `~/.egregore/corpus/<dir>`."
+7. **No reporting step.** Receiving an emissary ends with the deliverable.
+   Do not make follow-up calls or send anything back to Egregore unless the
+   user separately asks to send or respond.
 
 ---
 
@@ -177,12 +82,12 @@ handoff v1 `parents` field. The CLI owns the mechanics:
 
 ---
 
-## Create an emissary — the Forge
+## Create an emissary — Compose
 
 **Trigger:** the user asks to create, compose, or send an emissary.
 
 You compose the emissary *for* the user — they never see or type JSON.
-The Forge inverts the old interview: **draft first from what you already
+Compose inverts the old interview: **draft first from what you already
 know; ask only what you cannot infer.** A user whose intent is clear gets
 ZERO questions before the preview.
 
@@ -228,26 +133,45 @@ As you draft, classify every field:
 - **missing** — nothing in context answers it (most often: the
   recipient's email; sometimes the deliverable itself).
 
-### 2. Ask ONLY the material gaps — at most 2 rounds
+### 2. Elicit from the creator's point of view
 
-If anything is **shaky** or **missing**, ask through the harness's
-structured question UI (`AskUserQuestion` in Claude Code; a numbered
-plain-text question block elsewhere) — batched, not one-at-a-time
-interrogation:
+The starting condition decides the shape of this step.
 
-- One round covering the material gaps, **2–4 options each, derived from
-  the context you drafted from** (your best guess is option 1), never
-  generic placeholders.
-- At most one follow-up round if an answer opens a real fork.
-  **Hard cap: 2 rounds.** Then draft with what you have and let the
-  preview catch the rest.
-- A clear intent produces **zero rounds** — go straight to the preview.
-- Never ask about a field you classified inferred-confident, and never
-  re-collect what the user already said.
+**Rich context** (you are composing from work just finished — files,
+a decision, a session): you already drafted the core in step 1. Ask ONLY
+the genuinely **shaky** or **missing** gaps, through the harness's
+structured question UI (`AskUserQuestion`), batched — **2–4 options each,
+derived from the context you drafted from** (your best read is option 1),
+never generic placeholders. A clear intent produces **zero rounds** — go
+straight to the preview. **Hard cap: 2 rounds**, then let the preview catch
+the rest. Never ask about an inferred-confident field; never re-collect
+what the user already said.
 
-A vague deliverable is the most common failure — if the deliverable is
-the gap, that's the question to spend an option-set on (offer concrete
-candidate shapes, not "what do you want?").
+**Cold start** (the user opened with "create an emissary" and little
+else): you have nothing to draft from, so you must elicit — but from the
+**creator's** point of view, never the receiver's. Do **not** open with a
+menu of receiver deliverables ("a web page / a research report / a form").
+That menu prescribes the answer and forces the creator to reason backwards
+from what some agent should do — the most common way this flow feels
+claustrophobic. Lead with what *they* want to make. Walk these four, in
+order, as a guided conversation (one or two per `AskUserQuestion` round,
+options drawn from what they say — option 1 your best read; always leave a
+free-text path):
+
+1. **What do you want to create?** — their intent, their words. (→ topic, claim)
+2. **What should the human side feel like?** — the letter the receiver
+   opens: its voice, its look. This is where the design conversation
+   starts, not an afterthought. (→ prose voice, render look-and-feel)
+3. **What's the story you're telling?** — why it matters, what good looks
+   like, the human context behind it. (→ prose)
+4. **When someone runs it, what should it do?** — *now* the mandate: what
+   their agent actually builds or produces. (→ executable_spec action, output)
+
+The deliverable's concrete shape still matters — it just arrives as the
+**last** question ("what should it do when run"), framed forward from the
+creator's intent, not as the first question framed as "pick a receiver
+artifact." Converge to a draft within a couple of rounds; the preview
+catches the rest.
 
 ### 3. Two-layer preview — three exits
 
@@ -272,25 +196,137 @@ Then exactly three exits (structured question, single round):
 3. **Talk it through** — drop into open conversation, then return to
    the preview.
 
-### 4. The design choice
+### 4. The page — a crafted default, design when there's taste to express
 
-After the preview is approved, ask **once** (one structured question,
-two options): **"Use the Egregore design, or design your own page?"**
+The look is part of the gift — an emissary should feel *made*, on both
+faces. Design is welcome here; it is not a step to suppress. Two paths,
+chosen by how much of a look the creator brought (you heard it in step 2,
+question 2):
 
-- **Default** → `render_mode: "default"`. The badge-led letterhead;
-  nothing more to do.
-- **Custom** → `render_mode: "custom"`. Design the page WITH the user
-  (look, structure, what to feature), then write the full HTML yourself
-  and pass it as `render_html`. Hard rules for the HTML:
-  - **≤300 KB total** — it is stored verbatim and served as the page.
+**Canonical render** (`render_mode: "default"`) is a *designed* default,
+not a fallback. The server renders the v3 artifact-object template — a
+human "letter" face and an agent "protocol" face meeting at a seam,
+fullscreenable, with cards for the mental models. It already looks
+considered. When the creator gave no strong visual direction, ship it and
+**author no HTML at all** — and present it as the crafted thing it is, not
+as "the plain option."
+
+**Custom render** (`render_mode: "custom"` + `render_html`) is for when the
+creator brought *taste* — a look, a mood, a feeling they want the human
+face to carry (they answered step-2 question 2 with real direction, or ask
+for a distinct vibe). Treat this as a design collaboration, not a chore:
+shape the look *with* them, then express it on both faces — the human
+letter and the agent protocol — within the grammar below. Stay inside the
+core patterns (dual face, fullscreenable, cards for the mental models) —
+re-skin, don't reinvent. Only abandon the grammar entirely if the user
+explicitly asks to leave the standard format, and confirm that departure
+with a single question first.
+
+To study the canonical format, fetch the **rendered page**
+(`curl <url>`) — **not** `<url>/raw`. `/raw` returns the agent payload
+and **strips `render_html` and `render_mode`**, so a sample studied via
+`/raw` looks (wrongly) like it used the default template.
+
+When you do write custom HTML, design it WITH the user, then write the
+full HTML and pass it as `render_html`. Hard rules:
+  - **≤300 KB total** — stored verbatim and served as the **whole page**.
+    The server injects product receive chrome and a discovery `<link>`;
+    custom HTML is **not** iframe-sandboxed at the emissary render route.
   - One self-contained document: inline CSS, no external scripts, no
-    fetches — it must also survive a sandboxed iframe (assume
-    `allow-scripts`, opaque origin, no network).
+    fetches — portable and safe to serve directly.
   - Theme-sensitive colors via CSS custom properties
     (`var(--token, fallback)`), not bare hex in inline `style=` — so
-    dark-mode overrides can reach them.
+    dark-mode overrides can reach them. The canonical render routes every
+    color through `:root --eg-*` tokens; reuse them.
   - Don't fake the trust block: the server page carries the verified
     badge; your custom page shouldn't claim verification it doesn't have.
+
+#### The dual-faced artifact — the design grammar for custom renders
+
+A custom render is not "a web page about the emissary" — it IS the
+emissary, worn visibly. Re-skin this grammar for the artifact's subject;
+don't reinvent the structure. The default template implements every rule
+below, so the user always has the reference one tab over.
+
+1. **One object, two faces, one seam.** The human face (the letter:
+   prose, typographically led, light/parchment material) and the agent
+   face (the protocol: derived facts in a terminal register, dark
+   material) are two halves of ONE sealed object meeting at a visible
+   seam. The duality is the design language, not plumbing — a reader
+   should understand "a human reads this, an agent runs this" from the
+   shape alone.
+2. **Opposite materials at every boundary.** Any control or element
+   that touches both faces wears the OPPOSITE material of whatever it
+   sits on, flipping exactly at the seam. (The fullscreen arrows are
+   parchment over the dark face; on narrow screens, where the seam goes
+   horizontal, the materials rotate with it.)
+3. **The object deforms continuously, never discontinuously.** Sealed
+   preview (equal faces, fixed height, a fade-out inviting more) glides
+   to fullscreen in one move and back. Focus is a LEAN (~63/37) — the
+   other face dims slightly but stays present. The object never loses a
+   face; asymmetry is graded, like turning a physical artifact.
+4. **One control per state.** Sealed: one opener. Fullscreen: one
+   closer (+ Esc). No redundant chrome; the frame (border/shadow) sheds
+   at the viewport edges.
+5. **The agent face is derived, never verbatim.** Show claim/ask,
+   intake count and question ids, mandate size, output target,
+   and the sha seal — never paste `executable_spec` or
+   `receiver_instructions` into the page. Derived facts can't leak and
+   can't go stale; hand-written ones do both.
+6. **The human sees one setup path.** The server injects the receiver
+   setup card into every custom render at read time: install once, then
+   paste the launch line. Do not add a competing "copy prompt" or
+   no-install CTA inside custom HTML.
+7. **Faces converse (when you can).** Pair each prose section with the
+   protocol row that governs it (shared `data-pair` ids, hover-glow both
+   sides). Emit the pair ids at compose time — the artifact then
+   demonstrates its own claim: every human statement anchored to a
+   machine-checkable counterpart.
+8. **No reporting copy.** Keep custom HTML focused on the document and the
+   one-time receiver setup. Do not add any follow-up reporting language.
+
+#### Custom render scope — surface, wrapper, depart
+
+A custom render (`render_mode: "custom"`) declares its **scope** in the
+answers as `render_scope` — *which zone of the canonical grammar it varies*.
+The principle: vary the room, not the artifact's spine. Three values:
+
+- **`surface`** (the default for any custom render). The user wants a
+  different look or structure but the emissary stays a canonical object.
+  Start from a clean scaffold and **preserve the core markers** — the dual
+  face, the fullscreen control, the single CTA, the provenance card, the
+  cards/sections. The render must **pass the pattern lint**: a `block`
+  finding (missing dual face / fullscreen / CTA) fails authoring; `warn`
+  findings (missing seam / cards / provenance) surface but don't block.
+
+- **`wrapper`** — an access gate (a password-sealed data room, a gated
+  dossier). The canonical object is sealed *behind* the gate, so the outer
+  page legitimately has no faces, no fullscreen, no copy-CTA — those live in
+  the payload the lint cannot see. To use this scope the gate page must
+  **declare itself** with a `data-eg-wrapper` marker; that explicit
+  declaration is what relaxes the shell-marker block. Without the marker the
+  strict `surface` lint applies. A wrapper relaxes the *gate*, never the
+  artifact — the unsealed payload must return to the canonical grammar.
+  Choose this by intent (the user is building a sealed/gated emissary); it is
+  not something to offer Socratically.
+
+- **`departure`** — the user explicitly chooses to leave the standard format
+  entirely. Only reach this after the **one Socratic gate** — never
+  proactively:
+
+  > *"This leaves the standard emissary format — the dual face, the
+  > fullscreen view, the cards. Do you want to restyle within it, or fully
+  > depart from it?"*
+
+  Default to restyle (`surface`). Only on an explicit *full-departure* answer
+  set `render_scope: "departure"`. A departure **waives the pattern lint** —
+  but it waives nothing else.
+
+**The law: scope relaxes pattern compliance, never security.** Authority-
+language, credential harvesting in intake, exfiltration, destructive ops, and
+self-propagation are checked on every scope — `wrapper` and `departure`
+included — and are never waived. Scope changes how the page *looks* or what
+it *gates*, never what the packet is allowed to *do*.
 
 ### 5. Compose the answers JSON
 
@@ -331,8 +367,11 @@ Write an answers file to a temp path (e.g. `/tmp/emissary-answers.json`):
    }
    ```
 
-   For a custom design (step 4), set `"render_mode": "custom"` and add
-   `"render_html": "<!doctype html>…"` — the full page you wrote.
+   `render_mode` is `"default"` for a clear-intent compose — drop
+   `render_html` entirely and the server renders the canonical dual-faced
+   page. Set `"render_mode": "custom"` and add `render_html` (the full
+   page from step 4) only when the user explicitly wanted a different look
+   or structure.
 
 Rules:
 - `kind`, `topic`, `claim`, `summary`, `prose` are required.
@@ -377,12 +416,51 @@ step; the action names a concrete deliverable; the kind matches whether a
 spec is present; each success criterion is checkable by the receiving
 agent. Fix the JSON if not.
 
+**Public means listed — claim a handle first (public distribution only).**
+A **public** emissary is listed on the open Egregore shelf at
+`egregore.xyz/emissary/browse`, addressed under your `@handle`. That handle
+is what places it there: without one the emissary still works as a shared
+link, but never appears on the shelf. So before publishing a public
+emissary, make sure the creator both *knows this* and *has a handle*:
+
+- If you already know the user has a handle, just publish.
+- Otherwise, disclose and offer in one beat (the structured question UI
+  where available): *"Public emissaries get listed on the Egregore shelf
+  (egregore.xyz/emissary/browse) under your @handle. Want to claim one so
+  this lands there? You can skip — it'll still work as a shareable link."*
+  Suggest a handle prefilled from their name/display; let them edit or
+  decline.
+- On accept, claim it yourself: `npx egregore-emissary@latest handle
+  <name>` (grammar: a-z, 0-9, -; one-time claim). The verified ✓ next to
+  the handle is **automatic** — it comes from the email verification already
+  done at registration, so there is nothing extra for the user to do.
+- On skip, publish anyway: the emissary is link-shareable and simply not
+  listed. Don't nag, and never block publishing on a handle.
+- This beat needs an identity to exist first. If publishing later fails with
+  `needsIdentity`, run the identity moment below, then return here to claim
+  the handle, then publish — a first-time public publisher does all three
+  once (register → claim handle → publish).
+
+(A **person**-distribution emissary is never listed — skip this beat
+entirely; a directed packet is private to its recipients.)
+
 Then publish — **always** through npx, never a bare `emissary` (it may
 not be on PATH) and never a repo-local package:
 `npx egregore-emissary@latest new --answers <file>`. It validates the
-artifact and posts it to the relay; hand back the returned
-`egregore.xyz/emissary/e/<id>` link and launch prompt to share:
-`Run this Egregore {kind} packet for me: {raw_url}`.
+artifact and posts it to the relay.
+
+Hand the creator back **one thing: the shareable page link**
+(`egregore.xyz/emissary/e/<id>`). That page is the whole product surface —
+when a receiver opens it, it shows *their* agent the one-time install and
+the launch line. So do **not** hand the creator the `/raw` URL, and do
+**not** present a `Run this Egregore {kind} packet for me: …/raw` prompt as
+their "how to publish" step. That string is plumbing the receiver's agent
+reads off the page — not something the creator pastes around. Surfacing it
+to the creator makes the clean act of sharing a link look like a technical
+chore. The link is the deliverable. If the publish returned a shelf
+`address` (`@handle/slug`), mention it as a bonus ("it's also on your shelf
+at @you/slug"). Then offer the one real next step: *"want me to send it to
+someone by name or email?"* — and if so, compose a directed send.
 
 **First send — identity, conversationally.** If publishing fails because
 no identity exists on this machine (`needsIdentity`), do NOT tell the
